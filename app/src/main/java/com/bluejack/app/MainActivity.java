@@ -1,9 +1,13 @@
 package com.bluejack.app;
 
 import android.app.Activity;
+import android.Manifest;
 import android.bluetooth.BluetoothDevice;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -25,7 +29,30 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        requestPerms();
+        buildUI();
+        engine = new BtEngine(this);
+        logInit();
+    }
 
+    void requestPerms(){
+        if(Build.VERSION.SDK_INT >= 23){
+            String[] perms = {
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.BLUETOOTH_SCAN,
+                Manifest.permission.BLUETOOTH_CONNECT
+            };
+            requestPermissions(perms, 100);
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] results){
+        super.onRequestPermissionsResult(code, perms, results);
+        log("Perms: " + results.length + " granted");
+    }
+
+    void buildUI(){
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(24, 32, 24, 24);
@@ -95,7 +122,6 @@ public class MainActivity extends Activity {
         root.addView(scroll, lpS);
 
         setContentView(root);
-        engine = new BtEngine(this);
 
         scanBtn.setOnClickListener(new View.OnClickListener(){
             public void onClick(View v){ doScan(); }
@@ -103,7 +129,9 @@ public class MainActivity extends Activity {
         connectBtn.setOnClickListener(new View.OnClickListener(){
             public void onClick(View v){ doConnect(); }
         });
+    }
 
+    void logInit(){
         log("================================");
         log("  BLUEJACK v1.0 by Hussain");
         log("  Dangerous BT Hack Tool");
