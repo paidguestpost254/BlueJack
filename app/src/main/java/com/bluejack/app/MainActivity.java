@@ -3,10 +3,14 @@ package com.bluejack.app;
 import android.app.Activity;
 import android.Manifest;
 import android.bluetooth.BluetoothDevice;
+import android.graphics.Color;
+import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -23,13 +27,76 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        setContentView(R.layout.main);
 
-        logText = (TextView) findViewById(R.id.logText);
-        scanBtn = (Button) findViewById(R.id.scanBtn);
-        connectBtn = (Button) findViewById(R.id.connectBtn);
-        loader = (ProgressBar) findViewById(R.id.loader);
-        logScroll = (ScrollView) findViewById(R.id.logScroll);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(24, 32, 24, 24);
+        root.setBackgroundColor(Color.parseColor("#050510"));
+
+        TextView title = new TextView(this);
+        title.setText("BLUEJACK");
+        title.setTextSize(28);
+        title.setTextColor(Color.parseColor("#00BFFF"));
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setGravity(Gravity.CENTER);
+        title.setPadding(0, 0, 0, 4);
+        root.addView(title);
+
+        TextView sub = new TextView(this);
+        sub.setText("by Hussain | BT Dual Connect");
+        sub.setTextSize(13);
+        sub.setTextColor(Color.parseColor("#FF4444"));
+        sub.setGravity(Gravity.CENTER);
+        sub.setPadding(0, 0, 0, 24);
+        root.addView(sub);
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+
+        scanBtn = new Button(this);
+        scanBtn.setText("SCAN");
+        scanBtn.setBackgroundColor(Color.parseColor("#0066CC"));
+        scanBtn.setTextColor(Color.WHITE);
+        scanBtn.setTypeface(Typeface.DEFAULT_BOLD);
+        scanBtn.setPadding(16, 22, 16, 22);
+        LinearLayout.LayoutParams lp1 = new LinearLayout.LayoutParams(0, -2, 1f);
+        lp1.setMargins(0, 0, 8, 0);
+        row.addView(scanBtn, lp1);
+
+        connectBtn = new Button(this);
+        connectBtn.setText("CONNECT");
+        connectBtn.setBackgroundColor(Color.parseColor("#CC2200"));
+        connectBtn.setTextColor(Color.WHITE);
+        connectBtn.setTypeface(Typeface.DEFAULT_BOLD);
+        connectBtn.setEnabled(false);
+        connectBtn.setPadding(16, 22, 16, 22);
+        LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(0, -2, 1f);
+        lp2.setMargins(8, 0, 0, 0);
+        row.addView(connectBtn, lp2);
+
+        root.addView(row);
+
+        loader = new ProgressBar(this);
+        loader.setIndeterminate(true);
+        loader.setVisibility(View.GONE);
+        LinearLayout.LayoutParams lpP = new LinearLayout.LayoutParams(-1, -2);
+        lpP.setMargins(0, 16, 0, 16);
+        root.addView(loader, lpP);
+
+        logScroll = new ScrollView(this);
+        logScroll.setBackgroundColor(Color.parseColor("#000000"));
+        logScroll.setPadding(12, 12, 12, 12);
+        LinearLayout.LayoutParams lpS = new LinearLayout.LayoutParams(-1, 0, 1f);
+        lpS.setMargins(0, 12, 0, 0);
+
+        logText = new TextView(this);
+        logText.setTextColor(Color.parseColor("#00FF88"));
+        logText.setTextSize(11);
+        logText.setTypeface(Typeface.MONOSPACE);
+        logScroll.addView(logText);
+        root.addView(logScroll, lpS);
+
+        setContentView(root);
 
         engine = new BtEngine(this);
 
