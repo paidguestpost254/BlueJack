@@ -27,7 +27,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(24, 32, 24, 24);
@@ -52,7 +51,6 @@ public class MainActivity extends Activity {
 
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
-
         scanBtn = new Button(this);
         scanBtn.setText("SCAN");
         scanBtn.setBackgroundColor(Color.parseColor("#0066CC"));
@@ -64,7 +62,7 @@ public class MainActivity extends Activity {
         row.addView(scanBtn, lp1);
 
         connectBtn = new Button(this);
-        connectBtn.setText("CONNECT");
+        connectBtn.setText("PAIR");
         connectBtn.setBackgroundColor(Color.parseColor("#CC2200"));
         connectBtn.setTextColor(Color.WHITE);
         connectBtn.setTypeface(Typeface.DEFAULT_BOLD);
@@ -73,7 +71,6 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(0, -2, 1f);
         lp2.setMargins(8, 0, 0, 0);
         row.addView(connectBtn, lp2);
-
         root.addView(row);
 
         loader = new ProgressBar(this);
@@ -84,11 +81,10 @@ public class MainActivity extends Activity {
         root.addView(loader, lpP);
 
         logScroll = new ScrollView(this);
-        logScroll.setBackgroundColor(Color.parseColor("#000000"));
+        logScroll.setBackgroundColor(Color.BLACK);
         logScroll.setPadding(12, 12, 12, 12);
         LinearLayout.LayoutParams lpS = new LinearLayout.LayoutParams(-1, 0, 1f);
         lpS.setMargins(0, 12, 0, 0);
-
         logText = new TextView(this);
         logText.setTextColor(Color.parseColor("#00FF88"));
         logText.setTextSize(11);
@@ -97,96 +93,108 @@ public class MainActivity extends Activity {
         root.addView(logScroll, lpS);
 
         setContentView(root);
-
         engine = new BtEngine(this);
 
-        if(Build.VERSION.SDK_INT >= 23){
-            requestPermissions(new String[]{
-                Manifest.permission.ACCESS_FINE_LOCATION
-            }, 100);
+        if (Build.VERSION.SDK_INT >= 23) {
+            requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION}, 100);
         }
-
-        scanBtn.setOnClickListener(new View.OnClickListener(){
-            public void onClick(View v){ doScan(); }
+        scanBtn.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { doScan(); }
         });
-        connectBtn.setOnClickListener(new View.OnClickListener(){
-            public void onClick(View v){ doConnect(); }
+        connectBtn.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { doConnect(); }
         });
 
         log("================================");
         log("  BLUEJACK v1.0 by Hussain");
-        log("  Dangerous BT Hack Tool");
         log("================================");
         log("");
         log("Android: " + Build.VERSION.RELEASE);
-        log("Root: " + (engine.isRoot() ? "YES" : "NO"));
-        log("BT:   " + (engine.isBtOn() ? "ON" : "OFF"));
+        log("Bluetooth: " + (engine.isBtOn() ? "ON" : "OFF"));
+        log("Root: checking in background...");
         log("");
         log("Ready. Press SCAN.");
+
+        // A root prompt can block while Magisk waits for a decision; keep it off the UI thread.
+        new Thread(new Runnable() {
+            @Override public void run() {
+                final boolean rooted = engine.isRoot();
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        if (!isFinishing()) log("Root: " + (rooted ? "YES" : "NO"));
+                    }
+                });
+            }
+        }, "BlueJack-root-check").start();
     }
 
-    void doScan(){
-        log("> Scanning...");
+    void doScan() {
+        log("> Loading paired Bluetooth devices...");
         scanBtn.setEnabled(false);
         loader.setVisibility(View.VISIBLE);
-        engine.scan(new BtEngine.ScanCB(){
-            public void onFound(final BluetoothDevice d){
-                runOnUiThread(new Runnable(){
-                    public void run(){
-                        String n = d.getName() != null ? d.getName() : "?";
+        engine.scan(new BtEngine.ScanCB() {
+            public void onFound(final BluetoothDevice d) {
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        String n = "Bluetooth device";
+                        try { if (d.getName() != null) n = d.getName(); }
+                        catch (SecurityException ignored) { }
                         log("[+] " + n + " " + d.getAddress());
                         selMac = d.getAddress();
                         connectBtn.setEnabled(true);
                     }
                 });
             }
-            public void done(){
-                runOnUiThread(new Runnable(){
-                    public void run(){
+            public void done() {
+                runOnUiThread(new Runnable() {
+                    public void run() {
                         loader.setVisibility(View.GONE);
                         scanBtn.setEnabled(true);
-                        log("> Done.");
+                        log("> Scan complete.");
                     }
                 });
             }
         });
     }
 
-    void doConnect(){
-        if(selMac.isEmpty()){
-            Toast.makeText(this,"Scan first!",Toast.LENGTH_SHORT).show();
+    void doConnect() {
+        if (selMac.isEmpty()) {
+            Toast.makeText(this, "Scan first!", Toast.LENGTH_SHORT).show();
             return;
         }
         log("");
-        log("> Connecting: " + selMac);
+        log("> Requesting Android pairing for: " + selMac);
         connectBtn.setEnabled(false);
         loader.setVisibility(View.VISIBLE);
-        engine.connect(selMac, new BtEngine.ConnCB(){
-            public void step(final String s){
-                runOnUiThread(new Runnable(){public void run(){log(s);}});
+        engine.connect(selMac, new BtEngine.ConnCB() {
+            public void step(final String s) {
+                runOnUiThread(new Runnable() { public void run() { log(s); } });
             }
-            public void success(){
-                runOnUiThread(new Runnable(){public void run(){
-                    log("");
-                    log("*** CONNECTED! ***");
-                    loader.setVisibility(View.GONE);
-                    connectBtn.setEnabled(true);
-                }});
+            public void success() {
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        log("> Pairing request sent. Confirm on the device if prompted.");
+                        loader.setVisibility(View.GONE);
+                        connectBtn.setEnabled(true);
+                    }
+                });
             }
-            public void fail(final String e){
-                runOnUiThread(new Runnable(){public void run(){
-                    log("ERR: " + e);
-                    loader.setVisibility(View.GONE);
-                    connectBtn.setEnabled(true);
-                }});
+            public void fail(final String e) {
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        log("ERR: " + e);
+                        loader.setVisibility(View.GONE);
+                        connectBtn.setEnabled(true);
+                    }
+                });
             }
         });
     }
 
-    void log(String m){
+    void log(String m) {
         logText.append(m + "\n");
-        logScroll.post(new Runnable(){
-            public void run(){logScroll.fullScroll(View.FOCUS_DOWN);}
+        logScroll.post(new Runnable() {
+            public void run() { logScroll.fullScroll(View.FOCUS_DOWN); }
         });
     }
 }
