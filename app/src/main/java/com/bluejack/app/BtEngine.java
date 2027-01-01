@@ -47,10 +47,7 @@ public class BtEngine {
         new Thread(new Runnable() {
             public void run() {
                 try {
-                    if (btAdapter == null) {
-                        cb.done();
-                        return;
-                    }
+                    if (btAdapter == null) return;
                     Set<BluetoothDevice> devices = btAdapter.getBondedDevices();
                     for (BluetoothDevice device : devices) cb.onFound(device);
                 } catch (SecurityException e) {
